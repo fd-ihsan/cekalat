@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Cek Alat</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy:#10243B; --blue:#1F5FBF; --orange:#F59A4D; --orange-d:#B34A0A;
+    --bg:#F4F6F9; --line:#D9DFE8; --red:#C62828; --green:#2E7D32;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--navy); font:17px/1.4 Inter,system-ui,sans-serif; }
+  header { background:var(--navy); color:#fff; padding:18px 16px; }
+  header h1 { margin:0; font:700 22px 'Space Grotesk',sans-serif; }
+  header p { margin:2px 0 0; opacity:.75; font-size:14px; }
+  main { padding:16px; max-width:560px; margin:0 auto; padding-bottom:110px; }
+  h2 { font:600 15px 'Space Grotesk',sans-serif; text-transform:uppercase; letter-spacing:.06em; color:var(--blue); margin:22px 0 8px; }
+  .chips { display:flex; gap:10px; }
+  .chip { flex:1; padding:14px 6px; border:2px solid var(--line); background:#fff; border-radius:12px;
+          font:600 17px Inter,sans-serif; color:var(--navy); text-align:center; }
+  .chip.on { border-color:var(--blue); background:var(--blue); color:#fff; }
+  select, input[type=date], input[type=text], input[type=number] {
+    width:100%; padding:13px; border:2px solid var(--line); border-radius:12px; font:17px Inter,sans-serif; background:#fff; color:var(--navy); }
+  .info { background:#fff; border-left:5px solid var(--orange); padding:12px 14px; border-radius:8px; margin-top:16px; font-size:15px; }
+  .btn { display:block; width:100%; padding:16px; border:0; border-radius:14px; font:600 18px Inter,sans-serif; cursor:pointer; }
+  .btn.main { background:var(--orange); color:var(--navy); }
+  .btn.sec { background:#fff; border:2px solid var(--blue); color:var(--blue); margin-top:10px; }
+  .btn[disabled] { opacity:.4; }
+  .card { background:#fff; border:2px solid var(--line); border-radius:14px; padding:14px; margin-bottom:12px; }
+  .card.diff { border-color:var(--orange); background:#FFF8F1; }
+  .card.miss { border-color:var(--red); }
+  .nama { font:600 18px 'Space Grotesk',sans-serif; }
+  .ref { font-size:14px; color:#5A6B80; margin:2px 0 10px; }
+  .flag { color:var(--orange-d); font-weight:600; font-size:14px; margin-top:6px; display:none; }
+  .card.diff .flag { display:block; }
+  .catatan { margin-top:8px; font-size:15px; padding:10px 12px; }
+  .okrow { display:flex; gap:10px; }
+  .okrow .chip { padding:12px 6px; }
+  .okrow .chip.on.bad { background:var(--red); border-color:var(--red); }
+  .okrow .chip.on.good { background:var(--green); border-color:var(--green); }
+  .line { display:flex; gap:10px; }
+  .line input { flex:1; min-width:0; }
+  .samabtn { padding:0 16px; border:2px solid var(--blue); background:#fff; color:var(--blue);
+             border-radius:12px; font:600 15px Inter,sans-serif; white-space:nowrap; }
+  .samabtn:active { background:var(--blue); color:#fff; }
+  .okrow .samabtn { flex:0 0 auto; }
+  .bar { position:fixed; left:0; right:0; bottom:0; background:#fff; border-top:1px solid var(--line); padding:12px 16px; }
+  .bar .in { max-width:560px; margin:0 auto; }
+  .banner { background:#FFF3CD; border-radius:8px; padding:10px 12px; font-size:14px; margin-bottom:12px; }
+  .err { color:var(--red); font-weight:600; margin-top:10px; }
+  textarea { width:100%; height:300px; padding:12px; border:2px solid var(--line); border-radius:12px; font:15px/1.4 Inter,sans-serif; }
+  .hidden { display:none; }
+  .ok-mark { font:700 28px 'Space Grotesk',sans-serif; color:var(--green); margin:6px 0 4px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Cek Alat</h1>
+  <p>Pengecekan peralatan awal dan akhir shift</p>
+</header>
+
+<main>
+  <!-- Layar 1: pilihan -->
+  <section id="v-pilih">
+    <h2>Stasiun</h2>
+    <div class="chips" data-g="stasiun">
+      <button class="chip" data-v="1">Stasiun 1</button>
+      <button class="chip" data-v="2">Stasiun 2</button>
+    </div>
+    <div class="info hidden" id="terakhir"></div>
+
+    <h2>Shift</h2>
+    <div class="chips" data-g="shift">
+      <button class="chip" data-v="1">Shift 1</button>
+      <button class="chip" data-v="2">Shift 2</button>
+      <button class="chip" data-v="3">Shift 3</button>
+    </div>
+
+    <h2>Jenis cek</h2>
+    <div class="chips" data-g="jenis">
+      <button class="chip" data-v="awal">Awal shift</button>
+      <button class="chip" data-v="akhir">Akhir shift</button>
+    </div>
+
+    <h2>Tanggal shift</h2>
+    <input type="date" id="tanggal">
+
+    <h2>Petugas</h2>
+    <input type="text" id="petugas" list="dl-petugas" autocomplete="off" placeholder="Ketik atau pilih nama">
+    <datalist id="dl-petugas"></datalist>
+
+    <div style="height:18px"></div>
+    <button class="btn main" id="btnMulai" disabled>Mulai Cek</button>
+    <div class="err" id="errPilih"></div>
+  </section>
+
+  <!-- Layar 2: form -->
+  <section id="v-form" class="hidden">
+    <div id="judulForm" class="nama" style="font-size:20px"></div>
+    <div id="refInfo" class="ref" style="margin-bottom:12px"></div>
+    <div id="bannerAda" class="banner hidden">Cek ini sudah pernah disimpan. Menyimpan lagi akan menimpa data lama.</div>
+    <button class="btn sec" id="btnSamakan" style="margin:0 0 14px">Isi sesuai acuan</button>
+    <div id="daftar"></div>
+    <div class="err" id="errForm"></div>
+    <button class="btn sec" id="btnKembali">Kembali</button>
+  </section>
+
+  <!-- Layar 3: selesai -->
+  <section id="v-selesai" class="hidden">
+    <div class="ok-mark">Tersimpan</div>
+    <p>Pesan laporan sudah dibuat. Kalau WhatsApp belum terbuka, tekan tombol di bawah.</p>
+    <textarea id="pesan" readonly></textarea>
+    <div style="height:10px"></div>
+    <a id="linkWa" class="btn main" target="_blank" style="text-align:center;text-decoration:none">Kirim ke WhatsApp</a>
+    <button class="btn sec" id="btnSalin">Salin pesan</button>
+    <button class="btn sec" id="btnBaru">Cek baru</button>
+  </section>
+</main>
+
+<div class="bar hidden" id="barSimpan">
+  <div class="in"><button class="btn main" id="btnSimpan">Simpan dan Kirim</button></div>
+</div>
+
+<script>
+  // ===== Penghubung ke Apps Script (khusus halaman di GitHub Pages) =====
+  // Isi API_URL dengan alamat web app Apps Script (yang berakhiran /exec).
+  // Cara mengambilnya: lihat PETUNJUK-MIGRASI-GITHUB.md. Cukup diisi sekali.
+  var API_URL = 'GANTI_DENGAN_ALAMAT_WEB_APP_ANDA';
+
+  // Kalau halaman ini dibuka dari dalam Apps Script (link lama), bagian ini tidak dipakai.
+  var DI_APPS_SCRIPT = (typeof google !== 'undefined' && !!google.script && !!google.script.run);
+
+  function panggilApi(aksi, args) {
+    if (!API_URL || API_URL.indexOf('GANTI_') === 0) {
+      return Promise.reject(new Error('Alamat server belum diisi. Isi API_URL di bagian atas index.html.'));
+    }
+    return fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },   // teks biasa supaya browser tidak minta izin lintas situs dulu
+      body: JSON.stringify({ aksi: aksi, args: args })
+    }).then(function (r) {
+      if (!r.ok) throw new Error('Server tidak menjawab (' + r.status + ').');
+      return r.json();
+    }, function () {
+      throw new Error('Tidak bisa terhubung ke server. Periksa sinyal, lalu coba lagi.');
+    }).then(function (j) {
+      if (!j || !j.ok) throw new Error((j && j.error) || 'Terjadi kesalahan di server.');
+      return j.data;
+    });
+  }
+
+  // Meniru google.script.run supaya kode di bawah tidak perlu diubah:
+  // google.script.run.withSuccessHandler(f).withFailureHandler(g).namaFungsi(...)
+  function buatRun(ok, gagal) {
+    return new Proxy({}, {
+      get: function (t, nama) {
+        if (nama === 'withSuccessHandler') return function (f) { return buatRun(f, gagal); };
+        if (nama === 'withFailureHandler') return function (g) { return buatRun(ok, g); };
+        return function () {
+          var args = Array.prototype.slice.call(arguments);
+          panggilApi(String(nama), args).then(
+            function (d) { if (ok) ok(d); },
+            function (e) { if (gagal) gagal(e); else if (window.console) console.error(e); }
+          );
+        };
+      }
+    });
+  }
+  if (!DI_APPS_SCRIPT) { window.google = { script: { run: buatRun(null, null) } }; }
+
+  // Teks bantuan di kolom catatan. Ubah di sini kalau perlu (kosongkan '' untuk tanpa teks).
+  var PLACEHOLDER_CATATAN = 'Catatan (rusak, patah, dipinjam stasiun lain, dll)';
+  var PLACEHOLDER_CATATAN_OK = '';   // untuk item berjenis ok, misalnya Kebersihan
+
+  var S = { stasiun:null, shift:null, jenis:null };
+  var DATA = null;   // hasil ambilForm
+  var ROWS = [];     // elemen input per alat
+
+  function $(id) { return document.getElementById(id); }
+  function h(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined && text !== null) e.textContent = text;
+    return e;
+  }
+  function tampil(id) {
+    ['v-pilih', 'v-form', 'v-selesai'].forEach(function (v) { $(v).classList.toggle('hidden', v !== id); });
+    $('barSimpan').classList.toggle('hidden', id !== 'v-form');
+    window.scrollTo(0, 0);
+  }
+
+  // tanggal default: hari ini (WIB)
+  $('tanggal').value = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
+
+  // ----- petugas: diketik manual, namanya tersimpan, lain kali tinggal dipilih (sama seperti aplikasi monitoring AC) -----
+  function lsGet(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
+  function petugasNilai() { return $('petugas').value.trim(); }
+
+  // daftar saran = nama dari sheet + nama yang diingat di HP ini
+  function isiSaran(daftar) {
+    var set = {};
+    (daftar || []).concat(lsGet('cek_nama', [])).forEach(function (n) { if (n) set[n] = 1; });
+    var dl = $('dl-petugas');
+    dl.innerHTML = '';
+    Object.keys(set).sort().forEach(function (n) {
+      var o = document.createElement('option');
+      o.value = n;
+      dl.appendChild(o);
+    });
+  }
+
+  function ingatNama(n) {
+    var a = lsGet('cek_nama', []);
+    if (a.indexOf(n) === -1) { a.push(n); lsSet('cek_nama', a); }
+    lsSet('cek_petugas_terakhir', n);
+  }
+
+  function muatPetugas() {
+    google.script.run
+      .withSuccessHandler(isiSaran)
+      .withFailureHandler(function () { isiSaran([]); })
+      .ambilPetugas();
+  }
+
+  // kolom langsung terisi nama petugas terakhir yang dipakai di HP ini
+  $('petugas').value = lsGet('cek_petugas_terakhir', '');
+  isiSaran([]);
+  muatPetugas();
+
+  // Kalau cek (tanggal + stasiun + shift + awal/akhir) sudah pernah disimpan, nama petugasnya langsung terisi.
+  // Nama yang sudah diketik atau dipilih petugas sendiri tidak ditimpa. Kalau cek belum tersimpan, kolom kembali ke nama sebelumnya.
+  var petugasSentuh = false;   // petugas sudah mengetik atau memilih nama sendiri
+  var petugasOtomatis = false; // nama di kolom sekarang berasal dari cek tersimpan
+  var petugasAsal = '';        // nama di kolom sebelum diisi otomatis
+  var petugasSeq = 0;
+  $('petugas').addEventListener('input', function () { petugasSentuh = true; petugasOtomatis = false; });
+
+  function cekPetugasTersimpan() {
+    if (!(S.stasiun && S.shift && S.jenis && $('tanggal').value)) return;
+    var n = ++petugasSeq;
+    google.script.run
+      .withSuccessHandler(function (nama) {
+        if (n !== petugasSeq || petugasSentuh) return;
+        var el = $('petugas');
+        if (nama) {
+          if (!petugasOtomatis) petugasAsal = el.value;
+          el.value = nama;
+          petugasOtomatis = true;
+        } else if (petugasOtomatis) {
+          el.value = petugasAsal;
+          petugasOtomatis = false;
+        }
+      })
+      .withFailureHandler(function () {})
+      .ambilPetugasCek(S.stasiun, $('tanggal').value, S.shift, S.jenis);
+  }
+
+  // ----- pilihan -----
+  document.querySelectorAll('.chips[data-g]').forEach(function (grp) {
+    grp.addEventListener('click', function (e) {
+      var b = e.target.closest('.chip'); if (!b) return;
+      var g = grp.getAttribute('data-g');
+      grp.querySelectorAll('.chip').forEach(function (c) { c.classList.remove('on'); });
+      b.classList.add('on');
+      S[g] = b.getAttribute('data-v');
+      if (g === 'stasiun') muatTerakhir();
+      cekSiap();
+      cekPetugasTersimpan();
+    });
+  });
+  $('tanggal').addEventListener('change', function () { cekSiap(); cekPetugasTersimpan(); });
+
+  function cekSiap() {
+    $('btnMulai').disabled = !(S.stasiun && S.shift && S.jenis && $('tanggal').value);
+  }
+
+  function muatTerakhir() {
+    var box = $('terakhir');
+    box.classList.remove('hidden');
+    box.textContent = 'Memuat pengecekan terakhir...';
+    google.script.run
+      .withSuccessHandler(function (t) {
+        box.textContent = t ? 'Pengecekan terakhir dilakukan: ' + t : 'Belum ada pengecekan tersimpan untuk stasiun ini.';
+      })
+      .withFailureHandler(function (err) { box.textContent = 'Gagal memuat: ' + err.message; })
+      .ambilTerakhir(S.stasiun);
+  }
+
+  // ----- mulai cek -----
+  $('btnMulai').addEventListener('click', function () {
+    $('errPilih').textContent = '';
+    $('btnMulai').disabled = true;
+    $('btnMulai').textContent = 'Memuat...';
+    google.script.run
+      .withSuccessHandler(function (d) {
+        $('btnMulai').textContent = 'Mulai Cek';
+        cekSiap();
+        DATA = d;
+        bangunForm();
+        tampil('v-form');
+      })
+      .withFailureHandler(function (err) {
+        $('btnMulai').textContent = 'Mulai Cek';
+        cekSiap();
+        $('errPilih').textContent = 'Gagal memuat: ' + err.message;
+      })
+      .ambilForm(S.stasiun, $('tanggal').value, S.shift, S.jenis);
+  });
+
+  function fmtRef(a) {
+    if (!a.ref) return null;
+    var t = String(a.ref.nilai);
+    if (a.jenis === 'angka' && a.satuan) t += ' ' + a.satuan;
+    if (a.ref.catatan) t += ' (' + a.ref.catatan + ')';
+    return t;
+  }
+
+  function bangunForm() {
+    $('judulForm').textContent = 'Cek ' + (S.jenis === 'awal' ? 'awal' : 'akhir') + ' shift ' + S.shift + ' - Stasiun ' + S.stasiun;
+    $('refInfo').textContent = DATA.refAda
+      ? 'Acuan: ' + DATA.refLabel
+      : 'Belum ada data acuan (' + DATA.refLabel + '). Standar alat dipakai sebagai pembanding.';
+    $('bannerAda').classList.toggle('hidden', !DATA.sudahAda);
+    $('errForm').textContent = '';
+
+    var box = $('daftar');
+    box.innerHTML = '';
+    ROWS = [];
+
+    DATA.alat.forEach(function (a) {
+      var card = h('div', 'card');
+      card.appendChild(h('div', 'nama', a.nama));
+
+      var acuanTeks = fmtRef(a);
+      var refLine = acuanTeks ? 'Acuan: ' + acuanTeks
+        : (a.standar !== null && a.standar !== undefined ? 'Standar: ' + a.standar + (a.satuan ? ' ' + a.satuan : '') : 'Belum ada acuan');
+      card.appendChild(h('div', 'ref', refLine));
+
+      var row = { a: a, card: card, nilai: '' };
+
+      if (a.jenis === 'ok') {
+        var okrow = h('div', 'okrow');
+        var bOk = h('button', 'chip', 'OK');
+        var bBad = h('button', 'chip', 'Tidak OK');
+        var pilih = function (v) {
+          row.nilai = v;
+          bOk.className = 'chip' + (v === 'ok' ? ' on good' : '');
+          bBad.className = 'chip' + (v === 'tidak ok' ? ' on bad' : '');
+          cekBeda(row);
+        };
+        bOk.addEventListener('click', function () { pilih('ok'); });
+        bBad.addEventListener('click', function () { pilih('tidak ok'); });
+        row.set = pilih;
+        okrow.appendChild(bOk); okrow.appendChild(bBad);
+        var sbOk = buatSama(row);
+        if (sbOk) okrow.appendChild(sbOk);
+        card.appendChild(okrow);
+      } else {
+        var inp = h('input');
+        inp.type = 'number'; inp.inputMode = 'numeric'; inp.min = '0'; inp.placeholder = 'Jumlah' + (a.satuan ? ' (' + a.satuan + ')' : '');
+        inp.addEventListener('input', function () { row.nilai = inp.value; cekBeda(row); });
+        row.set = function (v) { inp.value = v; row.nilai = String(v); cekBeda(row); };
+        var line = h('div', 'line');
+        line.appendChild(inp);
+        var sb = buatSama(row);
+        if (sb) line.appendChild(sb);
+        card.appendChild(line);
+      }
+
+      var cat = h('input', 'catatan');
+      cat.type = 'text'; cat.placeholder = a.jenis === 'ok' ? PLACEHOLDER_CATATAN_OK : PLACEHOLDER_CATATAN;
+      row.cat = cat;
+      card.appendChild(cat);
+
+      card.appendChild(h('div', 'flag', 'Beda dari acuan. Isi catatan kalau perlu.'));
+      box.appendChild(card);
+      ROWS.push(row);
+
+      // isi ulang kalau cek ini pernah disimpan
+      if (a.cur) { row.set(a.cur.nilai); cat.value = a.cur.catatan || ''; }
+    });
+  }
+
+  // Tombol di samping tiap alat: isi jumlah (dan catatan) sama dengan acuan.
+  // Kalau belum ada acuan, tombolnya mengisi jumlah standar.
+  function buatSama(row) {
+    var a = row.a, v = null, label = 'Sama';
+    if (a.ref) { v = a.ref.nilai; }
+    else if (a.jenis === 'angka' && a.standar !== null && a.standar !== undefined) { v = a.standar; label = 'Standar'; }
+    if (v === null) return null;
+    var b = h('button', 'samabtn', label);
+    b.type = 'button';
+    b.addEventListener('click', function () {
+      row.set(v);
+      if (a.ref) row.cat.value = a.ref.catatan || '';
+    });
+    return b;
+  }
+
+  function cekBeda(row) {
+    var ref = row.a.ref;
+    var beda = false;
+    if (row.nilai !== '' && ref) beda = String(row.nilai) !== String(ref.nilai);
+    row.card.classList.toggle('diff', beda);
+    row.card.classList.remove('miss');
+  }
+
+  $('btnSamakan').addEventListener('click', function () {
+    ROWS.forEach(function (r) {
+      if (r.nilai !== '') return;
+      var a = r.a;
+      if (a.ref) { r.set(a.ref.nilai); if (!r.cat.value) r.cat.value = a.ref.catatan || ''; }
+      else if (a.jenis === 'angka' && a.standar !== null && a.standar !== undefined) { r.set(a.standar); }
+    });
+  });
+
+  $('btnKembali').addEventListener('click', function () { tampil('v-pilih'); });
+
+  // ----- simpan dan kirim -----
+  $('btnSimpan').addEventListener('click', function () {
+    var kosong = ROWS.filter(function (r) { return r.nilai === '' || r.nilai === null; });
+    if (kosong.length) {
+      ROWS.forEach(function (r) { r.card.classList.toggle('miss', kosong.indexOf(r) !== -1); });
+      $('errForm').textContent = kosong.length + ' alat belum diisi (ditandai merah).';
+      kosong[0].card.scrollIntoView({ behavior:'smooth', block:'center' });
+      return;
+    }
+    $('errForm').textContent = '';
+
+    var btn = $('btnSimpan');
+    btn.disabled = true; btn.textContent = 'Menyimpan...';
+
+    var payload = {
+      stasiun: S.stasiun, shift: S.shift, jenis: S.jenis, tanggal: $('tanggal').value,
+      petugas: petugasNilai(),
+      items: ROWS.map(function (r) { return { id: r.a.id, nilai: r.nilai, catatan: r.cat.value }; })
+    };
+
+    google.script.run
+      .withSuccessHandler(function (res) {
+        btn.disabled = false; btn.textContent = 'Simpan dan Kirim';
+        var url = 'https://wa.me/?text=' + encodeURIComponent(res.pesan);
+        if (payload.petugas) ingatNama(payload.petugas);
+        petugasSentuh = false; petugasOtomatis = false;
+        muatPetugas();
+        $('pesan').value = res.pesan;
+        $('linkWa').href = url;
+        tampil('v-selesai');
+        // Sama seperti aplikasi laporan ukur metal: WhatsApp dibuka setelah data tersimpan, tanpa tab kosong
+        // (tab kosong inilah yang membuat teks hilang di iPhone). Kalau tidak terbuka, tombol "Kirim ke WhatsApp" jadi cadangan.
+        var w = null;
+        try { w = window.open(url, '_blank'); } catch (e) { w = null; }
+        // Di halaman biasa (GitHub Pages), kalau tab baru diblokir browser, halaman ini langsung pindah ke WhatsApp.
+        // Di dalam Apps Script cara ini tidak dipakai (halamannya ada di dalam bingkai).
+        if (!w && !DI_APPS_SCRIPT) { window.location.href = url; }
+      })
+      .withFailureHandler(function (err) {
+        btn.disabled = false; btn.textContent = 'Simpan dan Kirim';
+        $('errForm').textContent = 'Gagal menyimpan: ' + err.message;
+      })
+      .simpan(payload);
+  });
+
+  // Salin pesan: cara yang cocok dengan iPhone (pilih seluruh teks dengan setSelectionRange).
+  // Kalau gagal, kotak pesan tetap terpilih, petugas tinggal menahan lalu memilih Salin.
+  function salinPesan() {
+    var t = $('pesan'), teks = t.value, b = $('btnSalin');
+    function selesai(ok) {
+      b.textContent = ok ? 'Tersalin' : 'Tahan kotak pesan, pilih Salin';
+      setTimeout(function () { b.textContent = 'Salin pesan'; }, ok ? 1500 : 4000);
+    }
+    var ok = false, ro = t.readOnly;
+    try {
+      t.readOnly = false;
+      t.focus();
+      t.select();
+      t.setSelectionRange(0, teks.length);
+      ok = document.execCommand('copy');
+    } catch (e) { ok = false; }
+    t.readOnly = ro;
+    if (ok) { t.blur(); selesai(true); return; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(teks).then(function () { selesai(true); }, function () { selesai(false); });
+    } else { selesai(false); }
+  }
+  $('btnSalin').addEventListener('click', salinPesan);
+  $('pesan').addEventListener('click', function () { this.select(); this.setSelectionRange(0, this.value.length); });
+
+  $('btnBaru').addEventListener('click', function () {
+    muatTerakhir();
+    tampil('v-pilih');
+  });
+</script>
+</body>
+</html>
