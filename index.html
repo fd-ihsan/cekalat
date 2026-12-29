@@ -134,7 +134,7 @@
   var DI_APPS_SCRIPT = (typeof google !== 'undefined' && !!google.script && !!google.script.run);
 
   function panggilApi(aksi, args) {
-    if (!API_URL || API_URL.indexOf('GANTI_') === 0) {
+    if (!API_URL || API_URL.indexOf('https://script.google.com/macros/s/AKfycbyXiiNq_Xs4oSYcU-460qu47pP_CyJPjMnToee2Ih_tSNAOQ2YdrACFegZIfMsoa3dy/exec') === 0) {
       return Promise.reject(new Error('Alamat server belum diisi. Isi API_URL di bagian atas index.html.'));
     }
     return fetch(API_URL, {
@@ -174,6 +174,7 @@
   // Teks bantuan di kolom catatan. Ubah di sini kalau perlu (kosongkan '' untuk tanpa teks).
   var PLACEHOLDER_CATATAN = 'Catatan (rusak, patah, dipinjam stasiun lain, dll)';
   var PLACEHOLDER_CATATAN_OK = '';   // untuk item berjenis ok, misalnya Kebersihan
+  var PLACEHOLDER_TEKS = 'Ketik nama (A5, B2, dll)';   // untuk item berjenis teks, misalnya ACC
 
   var S = { stasiun:null, shift:null, jenis:null };
   var DATA = null;   // hasil ambilForm
@@ -312,19 +313,23 @@
       .ambilForm(S.stasiun, $('tanggal').value, S.shift, S.jenis);
   });
 
-  function fmtRef(a) {
-    if (!a.ref) return null;
-    var t = String(a.ref.nilai);
+  function fmtVal(a, d) {
+    if (!d) return null;
+    var t = String(d.nilai);
     if (a.jenis === 'angka' && a.satuan) t += ' ' + a.satuan;
-    if (a.ref.catatan) t += ' (' + a.ref.catatan + ')';
+    if (d.catatan) t += ' (' + d.catatan + ')';
     return t;
   }
+  function fmtRef(a) { return fmtVal(a, a.ref); }
+
+  // Data untuk tombol "Sama": acuan kalau ada, kalau tidak data terakhir yang tersimpan
+  function dataSama(a) { return a.ref || a.last || null; }
 
   function bangunForm() {
     $('judulForm').textContent = 'Cek ' + (S.jenis === 'awal' ? 'awal' : 'akhir') + ' shift ' + S.shift + ' - Stasiun ' + S.stasiun;
     $('refInfo').textContent = DATA.refAda
       ? 'Acuan: ' + DATA.refLabel
-      : 'Belum ada data acuan (' + DATA.refLabel + '). Standar alat dipakai sebagai pembanding.';
+      : 'Belum ada data acuan (' + DATA.refLabel + '). Data terakhir yang tersimpan dipakai sebagai pembanding.';
     $('bannerAda').classList.toggle('hidden', !DATA.sudahAda);
     $('errForm').textContent = '';
 
@@ -338,7 +343,8 @@
 
       var acuanTeks = fmtRef(a);
       var refLine = acuanTeks ? 'Acuan: ' + acuanTeks
-        : (a.standar !== null && a.standar !== undefined ? 'Standar: ' + a.standar + (a.satuan ? ' ' + a.satuan : '') : 'Belum ada acuan');
+        : (a.last ? 'Terakhir: ' + fmtVal(a, a.last) + ' (' + a.last.label + ')'
+        : (a.jenis === 'angka' && a.standar !== null && a.standar !== undefined ? 'Standar: ' + a.standar + (a.satuan ? ' ' + a.satuan : '') : 'Belum ada acuan'));
       card.appendChild(h('div', 'ref', refLine));
 
       var row = { a: a, card: card, nilai: '' };
@@ -357,53 +363,66 @@
         bBad.addEventListener('click', function () { pilih('tidak ok'); });
         row.set = pilih;
         okrow.appendChild(bOk); okrow.appendChild(bBad);
-        var sbOk = buatSama(row);
-        if (sbOk) okrow.appendChild(sbOk);
+        okrow.appendChild(buatSama(row));
         card.appendChild(okrow);
       } else {
         var inp = h('input');
-        inp.type = 'number'; inp.inputMode = 'numeric'; inp.min = '0'; inp.placeholder = 'Jumlah' + (a.satuan ? ' (' + a.satuan + ')' : '');
+        if (a.jenis === 'teks') {
+          inp.type = 'text'; inp.placeholder = PLACEHOLDER_TEKS; inp.autocomplete = 'off';
+        } else {
+          inp.type = 'number'; inp.inputMode = 'numeric'; inp.min = '0'; inp.placeholder = 'Jumlah' + (a.satuan ? ' (' + a.satuan + ')' : '');
+        }
         inp.addEventListener('input', function () { row.nilai = inp.value; cekBeda(row); });
         row.set = function (v) { inp.value = v; row.nilai = String(v); cekBeda(row); };
         var line = h('div', 'line');
         line.appendChild(inp);
-        var sb = buatSama(row);
-        if (sb) line.appendChild(sb);
+        line.appendChild(buatSama(row));
         card.appendChild(line);
       }
 
-      var cat = h('input', 'catatan');
-      cat.type = 'text'; cat.placeholder = a.jenis === 'ok' ? PLACEHOLDER_CATATAN_OK : PLACEHOLDER_CATATAN;
+      // Kolom keterangan hanya untuk alat yang memilikinya (kolom "catatan" di sheet Alat)
+      var cat;
+      if (a.catatan === false) {
+        cat = { value: '' };
+      } else {
+        cat = h('input', 'catatan');
+        cat.type = 'text'; cat.placeholder = a.jenis === 'ok' ? PLACEHOLDER_CATATAN_OK : PLACEHOLDER_CATATAN;
+        card.appendChild(cat);
+      }
       row.cat = cat;
-      card.appendChild(cat);
 
       card.appendChild(h('div', 'flag', 'Beda dari acuan. Isi catatan kalau perlu.'));
       box.appendChild(card);
       ROWS.push(row);
 
       // isi ulang kalau cek ini pernah disimpan
-      if (a.cur) { row.set(a.cur.nilai); cat.value = a.cur.catatan || ''; }
+      if (a.cur) { row.set(a.cur.nilai); if (a.catatan !== false) cat.value = a.cur.catatan || ''; }
     });
   }
 
-  // Tombol di samping tiap alat: isi jumlah (dan catatan) sama dengan acuan.
-  // Kalau belum ada acuan, tombolnya mengisi jumlah standar.
+  // Tombol "Sama" di samping tiap alat, selalu muncul: isi sama dengan acuan.
+  // Kalau tidak ada acuan, dipakai data terakhir yang tersimpan; kalau belum ada sama sekali, jumlah standar (khusus angka).
   function buatSama(row) {
-    var a = row.a, v = null, label = 'Sama';
-    if (a.ref) { v = a.ref.nilai; }
-    else if (a.jenis === 'angka' && a.standar !== null && a.standar !== undefined) { v = a.standar; label = 'Standar'; }
-    if (v === null) return null;
-    var b = h('button', 'samabtn', label);
+    var a = row.a;
+    var b = h('button', 'samabtn', 'Sama');
     b.type = 'button';
     b.addEventListener('click', function () {
-      row.set(v);
-      if (a.ref) row.cat.value = a.ref.catatan || '';
+      var d = dataSama(a);
+      if (d) {
+        row.set(d.nilai);
+        if (a.catatan !== false) row.cat.value = d.catatan || '';
+      } else if (a.jenis === 'angka' && a.standar !== null && a.standar !== undefined) {
+        row.set(a.standar);
+      } else {
+        b.textContent = 'Belum ada data';
+        setTimeout(function () { b.textContent = 'Sama'; }, 1500);
+      }
     });
     return b;
   }
 
   function cekBeda(row) {
-    var ref = row.a.ref;
+    var ref = dataSama(row.a);
     var beda = false;
     if (row.nilai !== '' && ref) beda = String(row.nilai) !== String(ref.nilai);
     row.card.classList.toggle('diff', beda);
@@ -413,8 +432,8 @@
   $('btnSamakan').addEventListener('click', function () {
     ROWS.forEach(function (r) {
       if (r.nilai !== '') return;
-      var a = r.a;
-      if (a.ref) { r.set(a.ref.nilai); if (!r.cat.value) r.cat.value = a.ref.catatan || ''; }
+      var a = r.a, d = dataSama(a);
+      if (d) { r.set(d.nilai); if (a.catatan !== false && !r.cat.value) r.cat.value = d.catatan || ''; }
       else if (a.jenis === 'angka' && a.standar !== null && a.standar !== undefined) { r.set(a.standar); }
     });
   });
@@ -423,7 +442,8 @@
 
   // ----- simpan dan kirim -----
   $('btnSimpan').addEventListener('click', function () {
-    var kosong = ROWS.filter(function (r) { return r.nilai === '' || r.nilai === null; });
+    // isian teks (ACC) boleh kosong
+    var kosong = ROWS.filter(function (r) { return r.a.jenis !== 'teks' && (r.nilai === '' || r.nilai === null); });
     if (kosong.length) {
       ROWS.forEach(function (r) { r.card.classList.toggle('miss', kosong.indexOf(r) !== -1); });
       $('errForm').textContent = kosong.length + ' alat belum diisi (ditandai merah).';
