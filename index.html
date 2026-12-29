@@ -32,6 +32,13 @@
   .card { background:#fff; border:2px solid var(--line); border-radius:14px; padding:14px; margin-bottom:12px; }
   .card.diff { border-color:var(--orange); background:#FFF8F1; }
   .card.miss { border-color:var(--red); }
+  /* pasangan deret 100 dan deret 200 dalam satu kotak */
+  .card.group .sub + .sub { border-top:2px dashed var(--line); margin-top:14px; padding-top:14px; }
+  .sub.diff, .sub.miss { border-radius:10px; padding:10px; margin-left:-10px; margin-right:-10px; }
+  .card.group .sub.diff, .card.group .sub.miss { margin-top:10px; }
+  .sub.diff { background:#FFF8F1; box-shadow:0 0 0 2px var(--orange); }
+  .sub.miss { box-shadow:0 0 0 2px var(--red); }
+  .sub.diff .flag { display:block; }
   .nama { font:600 18px 'Space Grotesk',sans-serif; }
   .ref { font-size:14px; color:#5A6B80; margin:2px 0 10px; }
   .flag { color:var(--orange-d); font-weight:600; font-size:14px; margin-top:6px; display:none; }
@@ -337,8 +344,23 @@
     box.innerHTML = '';
     ROWS = [];
 
-    DATA.alat.forEach(function (a) {
-      var card = h('div', 'card');
+    // Alat berpasangan ("... deret 100" dan "... deret 200") ditaruh dalam satu kotak
+    function prefixDeret(n) { var m = /^(.*\S)\s+deret\s+\d+$/i.exec(n); return m ? m[1].toLowerCase() : null; }
+    var grup = null;
+    DATA.alat.forEach(function (a, idx) {
+      var p = prefixDeret(a.nama), nxt = DATA.alat[idx + 1];
+      var sambung = !!(nxt && p && prefixDeret(nxt.nama) === p);
+      var card, sendiri = false;
+      if (grup && p && grup.prefix === p) {
+        card = h('div', 'sub'); grup.outer.appendChild(card);
+        if (!sambung) grup = null;
+      } else if (sambung) {
+        var outer = h('div', 'card group');
+        card = h('div', 'sub'); outer.appendChild(card); box.appendChild(outer);
+        grup = { prefix: p, outer: outer };
+      } else {
+        card = h('div', 'card'); sendiri = true; grup = null;
+      }
       card.appendChild(h('div', 'nama', a.nama));
 
       var acuanTeks = fmtRef(a);
@@ -392,7 +414,7 @@
       row.cat = cat;
 
       card.appendChild(h('div', 'flag', 'Beda dari acuan. Isi catatan kalau perlu.'));
-      box.appendChild(card);
+      if (sendiri) box.appendChild(card);
       ROWS.push(row);
 
       // isi ulang kalau cek ini pernah disimpan
