@@ -134,7 +134,7 @@
   var DI_APPS_SCRIPT = (typeof google !== 'undefined' && !!google.script && !!google.script.run);
 
   function panggilApi(aksi, args) {
-    if (!API_URL || API_URL.indexOf('https://script.google.com/macros/s/AKfycbyXiiNq_Xs4oSYcU-460qu47pP_CyJPjMnToee2Ih_tSNAOQ2YdrACFegZIfMsoa3dy/exec') === 0) {
+    if (!API_URL || API_URL.indexOf('GANTI_') === 0) {
       return Promise.reject(new Error('Alamat server belum diisi. Isi API_URL di bagian atas index.html.'));
     }
     return fetch(API_URL, {
